@@ -416,6 +416,17 @@ p{margin:0 0 1.25rem}
 .subscribe-status.error{color:var(--accent)}.subscribe-status.success{color:#42704d}
 .subscribe-note{margin:.45rem 0 0;color:var(--muted);font-size:.9rem}
 .subscribe-hp{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.analytics-consent,.analytics-settings{position:fixed;z-index:1000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.analytics-consent{right:1rem;bottom:1rem;width:min(28rem,calc(100vw - 2rem));padding:1rem;color:var(--ink);background:var(--paper);border:1px solid var(--accent);border-radius:10px;box-shadow:0 1rem 3rem rgba(0,0,0,.2)}
+.analytics-consent[hidden],.analytics-settings[hidden]{display:none!important}
+.analytics-consent strong{display:block;margin:0 0 .35rem;font-family:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;font-size:1.08rem}
+.analytics-consent p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.analytics-consent__actions{display:flex;justify-content:flex-end;gap:.55rem;margin-top:.85rem}
+.analytics-consent button,.analytics-settings,.analytics-inline-settings{min-height:44px;padding:.58rem .82rem;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:7px;font:600 .82rem/1 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+.analytics-consent button:focus-visible,.analytics-settings:focus-visible,.analytics-inline-settings:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.analytics-consent .analytics-consent__allow{color:#fff;background:var(--accent);border-color:var(--accent)}
+.analytics-settings{left:.65rem;bottom:.65rem;min-height:36px;padding:.45rem .6rem;color:var(--muted);background:var(--paper);font-size:.72rem}
+.analytics-inline-settings{margin:0 0 1.25rem}
 footer{border-top:1px solid var(--rule);margin-top:2.6rem;padding-top:1.4rem;font-size:.85rem;color:var(--muted);line-height:1.6}
 .issue-list{list-style:none;padding:0;margin:2rem 0 0}
 .issue-list li{margin:0 0 2.1rem;padding:0 0 1.9rem;border-bottom:1px solid var(--rule)}
@@ -468,7 +479,7 @@ footer{border-top:1px solid var(--rule);margin-top:2.6rem;padding-top:1.4rem;fon
   padding:.7rem 1.1rem;z-index:100;border-radius:0 0 8px 0;font-size:.95rem;border:0}
 .skip-link:focus{left:0}
 a:focus-visible,.skip-link:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media (max-width:480px){body{font-size:1.1rem}h1{font-size:1.95rem}.dek{font-size:1.18rem}.subscribe-row{grid-template-columns:1fr}.subscribe-form button{width:100%}.lab-network__links{grid-template-columns:1fr}}
+@media (max-width:480px){body{font-size:1.1rem}h1{font-size:1.95rem}.dek{font-size:1.18rem}.subscribe-row{grid-template-columns:1fr}.subscribe-form button{width:100%}.lab-network__links{grid-template-columns:1fr}.analytics-consent__actions{flex-direction:column-reverse}.analytics-consent button{width:100%}}
 /* Keyboard-nav discoverability hint — added 2026-07-07 (No. 21), paired with the
    inline keydown-listener script in issue_html(). Quiet by design: same muted
    tone as the byline, not a call-to-action. */
@@ -517,7 +528,7 @@ a:focus-visible,.skip-link:focus-visible{outline:3px solid var(--accent);outline
    the "one loop I'm watching" teaser, which is real editorial content, not chrome. */
 @media print{
   :root{--paper:#fff;--ink:#111;--muted:#444;--rule:#ccc;--accent:#000}
-  .skip-link,.lab-network,nav.top,.subscribe,.related,footer,#read-random,.kbdhint,.share,.sw-search{display:none!important}
+  .skip-link,.lab-network,nav.top,.subscribe,.related,footer,#read-random,.kbdhint,.share,.sw-search,.analytics-consent,.analytics-settings,.analytics-inline-settings{display:none!important}
   body{background:#fff;color:#111}
   a{color:#111;text-decoration:underline}
   .wrap{max-width:100%;padding:0 .25in}
@@ -549,6 +560,7 @@ def head(title, desc, canonical, og_title, og_desc, og_img, og_type, tw_desc, pu
     # Allow large image previews + full text snippets in search / social unfurls.
     t.append('<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1">')
     t.append('<link rel="stylesheet" href="/style.css">')
+    t.append('<script defer src="/analytics.js"></script>')
     # Favicon / tab + bookmark identity (SVG primary, PNG fallbacks) — see favicon.svg / favicon.png / apple-touch-icon.png below.
     t.append('<link rel="icon" type="image/svg+xml" href="/favicon.svg">')
     t.append('<link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">')
@@ -959,7 +971,7 @@ def about_html():
     # authorship-disclosure decision unilaterally — that's a bigger brand call than a
     # nightly content run should make on its own. Everything stated here is already
     # true of the shipped site (the ~600-900-word standard, the "Further reading"
-    # bibliography shipped in No. 24, no ads/tracking/paywall — verified via grep of
+    # bibliography shipped in No. 24 and no ads/paywall — verified via grep of
     # build.py before writing this page) rather than new promises.
     canonical = BASE + "/about"
     desc = "What The Standing Wave is, and how each issue gets researched, checked, and published."
@@ -975,7 +987,11 @@ def about_html():
     p.append('<p class="dek">What this is, and how it gets made.</p>')
     p.append('<p class="intro">The Standing Wave is a publication about self-sustaining systems — the loops, cycles, and standing patterns that hold their shape while everything inside them flows through and leaves. One issue, one system: a flame, a heartbeat, a stalactite, a DRAM chip’s memory. Usually 600 to 900 words, written to be readable in one sitting and to still hold up years later.</p>')
     p.append("<p>Every issue is researched before it’s written, not after. Facts get checked against current, credible sources — peer-reviewed papers where they exist, primary sources and major institutions where they don’t — and where the evidence is genuinely unsettled (a physics dispute, a contested historical detail, a figure that varies by an order of magnitude depending on who measured it), the piece says so plainly instead of picking the tidier-sounding number. Most issues carry a short “Further reading” list at the bottom linking a few of the actual sources used to write them, drawn from the real research notes kept for each piece rather than added for show.</p>")
-    p.append("<p>New issues run three to four times a week, evergreen rather than tied to the news. There’s no paywall, no ads, and nothing on this site tracks you. Read it here, or subscribe by RSS or JSON Feed and get the same words with nothing added.</p>")
+    p.append("<p>New issues run three to four times a week, evergreen rather than tied to the news. There’s no paywall and no advertising. Read it here, or subscribe by RSS or JSON Feed and get the same words with nothing added.</p>")
+    p.append('<h2 id="analytics-and-privacy">Analytics and privacy</h2>')
+    p.append('<p>Google Analytics stays completely off unless you explicitly choose <strong>Allow analytics</strong>. If allowed, this site sends one manually controlled page view containing the public issue or page path and title, a referrer reduced to an origin or public path, and standard browser/device metadata. It does not send query strings, URL fragments, subscription form values, email addresses, article selections, or anything you type. Advertising storage, advertising user data, ad personalization, and Google Signals remain disabled.</p>')
+    p.append('<p>Your choice is saved in this browser so it can be honored later. You can change it at any time; declining prevents the Google tag from loading on your next page. Google processes consented analytics data under its <a href="https://policies.google.com/privacy">privacy policy</a>. The RSS and JSON feeds never load analytics.</p>')
+    p.append('<button class="analytics-inline-settings" type="button" data-analytics-settings>Review analytics choice</button>')
     p.append('<p>There’s a sister project, <a href="https://thoughttoys.com/">Thought Toys</a>, that asks the same question in a different medium — small interactive toys you play with in the browser instead of essays you read. Several of them are the very systems written up here: a phantom traffic jam, a standing wave, a flocking rule crossing into sudden order. If reading a system apart is one way in, touching one is the other.</p>')
     p.append("<p>Byline: Mark.</p>")
     p.append('<p class="starthere">New here? <a href="/start">Start here →</a></p>')
@@ -1259,6 +1275,8 @@ def llms_full_txt():
 
 # ---------- write text outputs ----------
 open(os.path.join(SITE, "style.css"), "w", encoding="utf-8").write(CSS)
+open(os.path.join(SITE, "analytics.js"), "w", encoding="utf-8").write(
+    open(os.path.join(ROOT, "analytics.js"), encoding="utf-8").read())
 open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(index_html())
 open(os.path.join(SITE, "start.html"), "w", encoding="utf-8").write(start_html())
 open(os.path.join(SITE, "about.html"), "w", encoding="utf-8").write(about_html())
@@ -1276,16 +1294,16 @@ open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8").write(
 # these to every route. "Security headers" is named table-stakes in the operating
 # directive (alongside SEO / JSON-LD / OG+Twitter cards / WCAG 2.2 AA / Core Web
 # Vitals); added 2026-07-11 (No. 28) after confirming the site had none. Safe by
-# construction: the whole site loads ZERO third-party resources — every external URL is
-# an outbound citation <a href>, never a fetched script/style/font/image — so a
-# self-only CSP breaks nothing; it needs 'unsafe-inline' only because the site ships
+# construction: external runtime access is limited to consented GA4 requests; all
+# other external URLs are outbound citation links. The policy needs 'unsafe-inline'
+# because the site ships
 # small first-party inline <style>/<script> blocks (dark-mode CSS, share button,
 # keyboard nav, random-issue link). HSTS is set deliberately WITHOUT `preload`: preload
 # is a hard-to-reverse public commitment and is left as a future opt-in for Mark rather
 # than made unilaterally in an unattended run.
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; "
-       "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
-       "connect-src 'self'; form-action 'self'; base-uri 'self'; "
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; "
+       "style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; "
+       "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://gdcfvscjmnfkfwsjpaxn.supabase.co; form-action 'self'; base-uri 'self'; "
        "frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests")
 HEADERS = "\n".join([
     "/*",

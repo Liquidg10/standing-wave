@@ -21,6 +21,8 @@ EXPLICIT_CONSENT = "Email me new issues of The Standing Wave. I can unsubscribe 
 LAB_HUB_LINK = 'href="https://musenexus.studio/labs"'
 LAB_HUB_CTA = "Explore Muse Nexus Labs"
 THOUGHT_TOYS_DOOR = 'href="https://thoughttoys.com/"'
+ANALYTICS_SCRIPT = '<script defer src="/analytics.js"></script>'
+MEASUREMENT_ID = "G-JWQ3D0W0JS"
 
 
 def fail(message: str) -> None:
@@ -111,6 +113,70 @@ for path in reader_pages:
         if marker not in page:
             fail(f"{path.relative_to(ROOT)} is missing subscription marker {marker}")
 
+analytics_source = read(ROOT / "analytics.js")
+if read(SITE / "analytics.js") != analytics_source:
+    fail("generated site/analytics.js does not match its source")
+for marker in (
+    MEASUREMENT_ID,
+    'window.gtag("consent", "default"',
+    'ad_storage: "denied"',
+    'ad_user_data: "denied"',
+    'ad_personalization: "denied"',
+    'analytics_storage: "denied"',
+    'analytics_storage: "granted"',
+    "send_page_view: false",
+    'window.gtag("set", pageParameters)',
+    'window.gtag("event", "page_view"',
+    "CANONICAL_ORIGIN + path",
+    "window.location.hostname !== CANONICAL_HOST",
+):
+    if marker not in analytics_source:
+        fail(f"analytics.js is missing {marker}")
+for forbidden in (
+    'ad_storage: "granted"',
+    'ad_user_data: "granted"',
+    'ad_personalization: "granted"',
+    "location.search",
+    "location.hash",
+    "URLSearchParams",
+):
+    if forbidden in analytics_source:
+        fail(f"analytics.js contains forbidden marker {forbidden}")
+
+analytics_pages = [
+    SITE / "index.html",
+    SITE / "start.html",
+    SITE / "about.html",
+    SITE / "topics.html",
+    *issue_pages,
+]
+for path in analytics_pages:
+    page = read(path)
+    if page.count(ANALYTICS_SCRIPT) != 1:
+        fail(f"{path.relative_to(ROOT)} must contain exactly one analytics loader")
+
+if ANALYTICS_SCRIPT in read(SITE / "404.html"):
+    fail("404.html must not load analytics")
+
+about = read(SITE / "about.html")
+for marker in (
+    'id="analytics-and-privacy"',
+    "Advertising storage, advertising user data, ad personalization",
+    "data-analytics-settings",
+):
+    if marker not in about:
+        fail(f"about.html is missing analytics disclosure marker {marker}")
+
+headers = read(SITE / "_headers")
+for marker in (
+    "https://*.googletagmanager.com",
+    "https://*.google-analytics.com",
+    "https://*.analytics.google.com",
+    "https://gdcfvscjmnfkfwsjpaxn.supabase.co",
+):
+    if marker not in headers:
+        fail(f"_headers is missing GA4 CSP source {marker}")
+
 homepage = read(SITE / "index.html")
 newest = max(source_numbers)
 if f'href="/issues/{source_slugs[newest]}"' not in homepage:
@@ -121,5 +187,6 @@ if 'href="https://thoughttoys.com/#subscribe"' not in homepage:
 print(
     "PASS: Standing Wave release is complete — "
     f"{len(source_numbers)} issues, matching RSS/JSON feeds, sitemap, and "
-    f"subscription contracts across {len(reader_pages)} reader pages."
+    f"subscription contracts across {len(reader_pages)} reader pages; "
+    f"consented analytics across {len(analytics_pages)} public content pages."
 )
